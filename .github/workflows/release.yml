@@ -130,33 +130,11 @@ jobs:
     needs: [prepare, build]
     # Only stables reach the tap; betas stop at the GitHub pre-release.
     if: inputs.channel == 'stable'
-    runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.prepare.outputs.version }}
-      CASK: Casks/pentimento.rb
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: manojkarthick/homebrew-tap
-          # Fine-grained PAT with Contents read/write on manojkarthick/homebrew-tap only.
-          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-
-      - name: Bump the cask
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          SHA256="$(gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Pentimento-$VERSION.dmg" -O - | sha256sum | cut -d' ' -f1)"
-          sed -i -E \
-            -e "s/^  version \"[^\"]+\"/  version \"$VERSION\"/" \
-            -e "s/^  sha256 \"[^\"]+\"/  sha256 \"$SHA256\"/" \
-            "$CASK"
-          grep -q "version \"$VERSION\"" "$CASK"
-          grep -q "sha256 \"$SHA256\"" "$CASK"
-
-      - name: Push to the tap
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "pentimento $VERSION"
-          git push
+    uses: manojkarthick/homebrew-tap/.github/workflows/bump-tap.yml@master
+    with:
+      tap-repo: manojkarthick/homebrew-tap
+      version: ${{ needs.prepare.outputs.version }}
+      updates: '[{"path":"Casks/pentimento.rb","version":"${{ needs.prepare.outputs.version }}","sha256":"${{ needs.build.outputs.dmg_sha256 }}"}]'
+      commit-message: "chore: update pentimento cask to ${{ needs.prepare.outputs.version }}"
+    secrets:
+      tap-token: ${{ secrets.HOMEBREW_TAP_TOKEN }}

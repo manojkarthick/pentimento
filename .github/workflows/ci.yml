@@ -3,8 +3,26 @@ name: CI
 on:
   push:
     branches: [main]
+    paths:
+      - Pentimento/**
+      - PentimentoTests/**
+      - project.yml
+      - Makefile
+      - script/**
+      - .github/workflows/ci.yml
   pull_request:
     branches: [main]
+    paths:
+      - Pentimento/**
+      - PentimentoTests/**
+      - project.yml
+      - Makefile
+      - script/**
+      - .github/workflows/ci.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -12,7 +30,7 @@ permissions:
 jobs:
   check:
     name: Build and Test
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
         with:
